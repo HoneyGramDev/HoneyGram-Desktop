@@ -1,3 +1,11 @@
+# HoneyGram Desktop
+
+Неофициальный клиент на основе [Telegram Desktop](https://github.com/telegramdesktop/tdesktop) (GPLv3).
+
+Канал: https://t.me/HoneyGram_list · Владелец: https://t.me/huneker
+
+---
+
 # [Telegram Desktop][telegram_desktop] – Official Messenger
 
 This is the complete source code and the build instructions for the official [Telegram][telegram] messenger desktop client, based on the [Telegram API][telegram_api] and the [MTProto][telegram_proto] secure protocol.
