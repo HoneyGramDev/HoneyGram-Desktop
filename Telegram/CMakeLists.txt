@@ -1426,6 +1426,8 @@ PRIVATE
     history/view/history_view_visit_actions.h
     history/view/history_view_welcome_messages_section.cpp
     history/view/history_view_welcome_messages_section.h
+    honeygram/honeygram.cpp
+    honeygram/honeygram.h
     history/history.cpp
     history/history.h
     history/history_drag_area.cpp

@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "data/data_user.h"
+#include "honeygram/honeygram.h"
 
 #include "api/api_credits.h"
 #include "api/api_global_privacy.h"
@@ -828,6 +829,9 @@ bool UserData::isOldWalletBot() const {
 }
 
 void UserData::setBotVerifyDetails(Ui::BotVerifyDetails details) {
+	if (const auto mine = HoneyGram::Badge(this)) {
+		details = *mine;
+	}
 	if (!details) {
 		if (_botVerifyDetails) {
 			_botVerifyDetails = nullptr;

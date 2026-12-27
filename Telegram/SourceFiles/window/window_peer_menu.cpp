@@ -16,6 +16,11 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "api/api_todo_lists.h"
 #include "api/api_updates.h"
 #include "apiwrap.h"
+#include <QtGui/QClipboard>
+#include <QtGui/QGuiApplication>
+#include "honeygram/honeygram.h"
+#include "ui/widgets/buttons.h"
+#include "styles/style_settings.h"
 #include "base/qt/qt_key_modifiers.h"
 #include "base/call_delayed.h"
 #include "base/options.h"
@@ -342,6 +347,7 @@ private:
 	void addTranslate();
 	void addReport();
 	void addNewContact();
+	void addHoneyGram();
 	void addShareContact();
 	void addEditContact();
 	void addBotToGroup();
@@ -1156,6 +1162,62 @@ void Filler::addReport() {
 	_addAction(tr::lng_profile_report(tr::now), [=] {
 		ShowReportMessageBox(navigation->uiShow(), peer, {}, {});
 	}, &st::menuIconReport);
+}
+
+void Filler::addHoneyGram() {
+	const auto user = _peer->asUser();
+	if (!user) {
+		return;
+	}
+	const auto controller = _controller;
+	const auto session = &user->session();
+	const auto id = uint64(peerToUser(user->id).bare);
+	_addAction(u"HoneyGram"_q, [=] {
+		controller->show(Box([=](not_null<Ui::GenericBox*> box) {
+			box->setTitle(rpl::single(u"Настройки Honey"_q));
+			const auto button = [&](const QString &title, Fn<void()> action) {
+				box->addRow(
+					object_ptr<Ui::SettingsButton>(
+						box,
+						rpl::single(title),
+						st::settingsButtonNoIcon),
+					style::margins()
+				)->setClickedCallback([=] {
+					action();
+					box->closeBox();
+				});
+			};
+			button(u"ID %1 · регистрация %2 · копировать"_q.arg(id).arg(HoneyGram::RegistrationYear(id)), [=] {
+				QGuiApplication::clipboard()->setText(QString::number(id));
+			});
+			button(HoneyGram::AntiSpam() ? u"Антиспам: включён"_q : u"Антиспам: выключен"_q, [] {
+				HoneyGram::ToggleAntiSpam();
+			});
+			button(HoneyGram::SpamAllowed(id) ? u"Убрать из «Анти-авточс»"_q : u"Добавить в «Анти-авточс»"_q, [=] {
+				HoneyGram::ToggleSpamAllowed(id);
+			});
+			button(HoneyGram::KeepDeleted() ? u"Удалённые: сохраняются"_q : u"Удалённые: не сохраняются"_q, [] {
+				HoneyGram::ToggleKeepDeleted();
+			});
+			button(u"Стиль моих сообщений: "_q + HoneyGram::StyleName(), [] {
+				HoneyGram::NextStyle();
+			});
+			if (uint64(session->userId().bare) == HoneyGram::kOwnerId) {
+				const auto badge = [&](const QString &title, const QString &key) {
+					button(title, [=] {
+						HoneyGram::SendBadge(session, id, key);
+					});
+				};
+				badge(u"Выдать: Создатель"_q, u"owner"_q);
+				badge(u"Выдать: Модератор"_q, u"mod"_q);
+				badge(u"Выдать: Поддержал Honey"_q, u"support"_q);
+				badge(u"Выдать: Проверенный"_q, u"verified"_q);
+				badge(u"Выдать: Разработчик"_q, u"dev"_q);
+				badge(u"Убрать значки"_q, QString());
+			}
+			box->addButton(rpl::single(u"Закрыть"_q), [=] { box->closeBox(); });
+		}));
+	}, &st::menuIconInfo);
 }
 
 void Filler::addNewContact() {
@@ -2031,6 +2093,7 @@ void Filler::fillHistoryActions() {
 void Filler::fillProfileActions() {
 	addTTLSubmenu(true);
 	addSupportInfo();
+	addHoneyGram();
 	addNewContact();
 	addShareContact();
 	addEditContact();

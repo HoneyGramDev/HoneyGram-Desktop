@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "data/data_session.h"
+#include "honeygram/honeygram.h"
 
 #include "api/api_bot.h"
 #include "api/api_chat_participants.h"
@@ -3455,7 +3456,9 @@ void Session::checkFormattedDateUpdates() {
 void Session::processMessagesDeleted(
 		PeerId peerId,
 		const QVector<MTPint> &data) {
-	Tgw::ClearMessagesStorage(_session, peerId, data);
+	if (!HoneyGram::KeepDeleted()) {
+		Tgw::ClearMessagesStorage(_session, peerId, data);
+	}
 	const auto list = messagesList(peerId);
 	const auto affected = historyLoaded(peerId);
 	if (!list && !affected) {
@@ -3467,6 +3470,11 @@ void Session::processMessagesDeleted(
 	for (const auto &messageId : data) {
 		const auto i = list ? list->find(messageId.v) : Messages::iterator();
 		if (list && i != list->end()) {
+			if (HoneyGram::KeepDeleted()) {
+				HoneyGram::MarkDeleted(i->second);
+				requestItemViewRefresh(i->second);
+				continue;
+			}
 			const auto history = i->second->history();
 			history->rememberDeletedMessage(messageId.v);
 			toDestroy.push_back(i->second);
@@ -3489,11 +3497,18 @@ void Session::processMessagesDeleted(
 }
 
 void Session::processNonChannelMessagesDeleted(const QVector<MTPint> &data) {
-	Tgw::ClearNonChannelStorage(_session, data);
+	if (!HoneyGram::KeepDeleted()) {
+		Tgw::ClearNonChannelStorage(_session, data);
+	}
 	auto toDestroy = std::vector<not_null<HistoryItem*>>();
 	auto historiesToCheck = base::flat_set<not_null<History*>>();
 	for (const auto &messageId : data) {
 		if (const auto item = nonChannelMessage(messageId.v)) {
+			if (HoneyGram::KeepDeleted()) {
+				HoneyGram::MarkDeleted(item);
+				requestItemViewRefresh(item);
+				continue;
+			}
 			const auto history = item->history();
 			toDestroy.push_back(item);
 			historiesToCheck.emplace(history);
@@ -3746,6 +3761,7 @@ HistoryItem *Session::addNewMessage(
 		type);
 	if (type == NewMessageType::Unread) {
 		CheckForSwitchInlineButton(result);
+		HoneyGram::CheckSpam(result);
 	}
 	return result;
 }
